@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Poenimekiri</title>
+<meta name="theme-color" content="#2e7d4f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poenimekiri">
+<style>
+  :root {
+    --green: #2e7d4f; --green-d: #1f5c39; --bg: #f4f6f3; --card: #fff;
+    --text: #1d241f; --muted: #6b766e; --line: #e2e7e1; --red: #c0392b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121614; --card: #1c221e; --text: #e8ede9; --muted: #93a097; --line: #2c342f; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); font-size: 17px; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--green); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 10px) 14px 10px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  header select { flex: 1; font-size: 18px; font-weight: 600; background: var(--green-d); color: #fff;
+    border: 0; border-radius: 10px; padding: 9px 10px; min-width: 0; }
+  .icon-btn { background: var(--green-d); color: #fff; border: 0; border-radius: 10px;
+    width: 42px; height: 42px; font-size: 20px; cursor: pointer; flex: none; }
+  main { padding: 12px 12px calc(env(safe-area-inset-bottom) + 30px); max-width: 640px; margin: 0 auto; }
+  form.add { background: var(--card); border-radius: 14px; padding: 10px; display: grid; gap: 8px;
+    grid-template-columns: 1fr 90px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  form.add input, form.add select { font-size: 17px; padding: 10px; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--bg); color: var(--text); min-width: 0; width: 100%; }
+  form.add .full { grid-column: 1 / -1; }
+  form.add button { grid-column: 1 / -1; background: var(--green); color: #fff; border: 0;
+    border-radius: 9px; padding: 12px; font-size: 17px; font-weight: 600; }
+  .more-toggle { grid-column: 1 / -1; font-size: 14px; color: var(--muted); background: none;
+    border: 0; text-align: left; padding: 0 2px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+    margin: 20px 4px 6px; }
+  ul { list-style: none; margin: 0; padding: 0; background: var(--card); border-radius: 14px; overflow: hidden; }
+  li { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  li .check { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--green);
+    flex: none; display: grid; place-items: center; color: #fff; font-size: 15px; cursor: pointer; background: none; padding: 0; }
+  li.done .check { background: var(--green); }
+  li.done .name { text-decoration: line-through; color: var(--muted); }
+  li .body { flex: 1; min-width: 0; cursor: pointer; }
+  li .name { font-weight: 500; word-break: break-word; }
+  li .qty { color: var(--green); font-weight: 600; margin-left: 6px; }
+  li .meta { font-size: 13px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+  li .del { background: none; border: 0; color: var(--muted); font-size: 20px; padding: 4px 6px; cursor: pointer; }
+  .empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+  .clear-btn { display: block; margin: 10px auto 0; background: none; border: 1px solid var(--line);
+    color: var(--muted); border-radius: 20px; padding: 8px 16px; font-size: 14px; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 20;
+    align-items: center; justify-content: center; padding: 20px; }
+  .overlay.show { display: flex; }
+  .dialog { background: var(--card); border-radius: 16px; padding: 20px; width: 100%; max-width: 400px; }
+  .dialog h3 { margin: 0 0 8px; }
+  .dialog p { color: var(--muted); font-size: 15px; margin: 0 0 14px; }
+  .dialog input { width: 100%; font-size: 17px; padding: 11px; border: 1px solid var(--line);
+    border-radius: 9px; background: var(--bg); color: var(--text); margin-bottom: 10px; }
+  .dialog button { width: 100%; padding: 12px; font-size: 16px; border-radius: 9px; border: 0;
+    background: var(--green); color: #fff; font-weight: 600; margin-top: 6px; }
+  .dialog button.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+  .dialog button.danger { background: var(--red); }
+  .status { font-size: 12px; opacity: .85; margin-top: 4px; min-height: 14px; }
+  .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%);
+    background: #222; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 15px; z-index: 30;
+    opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="row">
+    <select id="listSelect" aria-label="Nimekiri"></select>
+    <button class="icon-btn" id="menuBtn" aria-label="Menüü">⋯</button>
+  </div>
+  <div class="status" id="status">Ühendan…</div>
+</header>
+
+<main>
+  <form class="add" id="addForm" autocomplete="off">
+    <input id="fName" placeholder="Lisa toode…" required enterkeyhint="done">
+    <input id="fQty" placeholder="Kogus">
+    <button type="button" class="more-toggle" id="moreToggle">+ kategooria ja märkus</button>
+    <select id="fCat" class="full" hidden></select>
+    <input id="fNote" class="full" placeholder="Märkus (nt rasvavaba)" hidden>
+    <button type="submit">Lisa</button>
+  </form>
+  <div id="items"></div>
+</main>
+
+<!-- Dialoogid -->
+<div class="overlay" id="dlg"><div class="dialog" id="dlgBody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+// ===== 1. KLEEBI SIIA OMA FIREBASE'I SEADISTUS =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBh5P35AMEJ-q3JHP07obPHeYcirPsaAzQ",
+  authDomain: "poenimekiri-66429.firebaseapp.com",
+  projectId: "poenimekiri-66429",
+  storageBucket: "poenimekiri-66429.firebasestorage.app",
+  messagingSenderId: "449421022729",
+  appId: "1:449421022729:web:e9af491cd5afb649eb0ad8"
+};
+// ====================================================
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+  collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot,
+  query, orderBy, serverTimestamp, writeBatch, getDocs
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const CATEGORIES = [
+  ["puu", "🥕 Puu- ja köögiviljad"],
+  ["piim", "🥛 Piimatooted ja munad"],
+  ["liha", "🥩 Liha ja kala"],
+  ["leib", "🍞 Leib ja sai"],
+  ["kuiv", "🥫 Kuivained ja konservid"],
+  ["kylm", "🧊 Külmutatud"],
+  ["jook", "🧃 Joogid"],
+  ["maius", "🍫 Maiustused ja snäkid"],
+  ["maja", "🧻 Majapidamine ja hügieen"],
+  ["muu", "📦 Muu"]
+];
+const CAT_LABEL = Object.fromEntries(CATEGORIES);
+// Lihtne automaatne kategooria arvamine
+const GUESS = {
+  puu: ["kartul","porgand","sibul","küüslauk","tomat","kurk","õun","banaan","apelsin","sidrun","kapsas","salat","paprika","marja","maasika","pirn","viinamarj","seen","peet","kõrvits","avokaado","brokoli","lillkapsas","till","petersell","puuvil","köögivil"],
+  piim: ["piim","juust","kohupiim","jogurt","keefir","hapukoor","koor","või","muna","kodujuust","kohuke","rõõsk"],
+  liha: ["liha","hakkliha","kana","sea","veise","vorst","viiner","sink","peekon","kala","lõhe","forell","räim","tuunikala","kilu","krevet","kotlet","šašlõkk"],
+  leib: ["leib","sai","sepik","röstsai","kukkel","sai","lavašš","tortilla","kringel","pirukas"],
+  kuiv: ["jahu","suhkur","sool","riis","pasta","makaron","tatar","kaerahelbe","helbed","müsli","konserv","oad","ketšup","majonees","sinep","õli","äädikas","maitseaine","pipar","kohv","tee","mesi","moos","pähkl"],
+  kylm: ["külmutatud","jäätis","pelmeen","friikart","pitsa"],
+  jook: ["vesi","mahl","limonaad","õlu","vein","siider","kali","kokteil","coca","pepsi","energiajook"],
+  maius: ["šokolaad","komm","küpsis","krõpsud","kook","vahvel","popcorn","närimiskumm"],
+  maja: ["paber","wc","salvrät","pesupulber","nõudepesu","seep","šampoon","hambapasta","hambahari","prügikott","käsn","taldrik","fooliumi","toidukile","patarei","pirn","küünal","deodorant","pesuvahend"]
+};
+function guessCategory(name) {
+  const n = name.toLowerCase();
+  for (const [cat, words] of Object.entries(GUESS)) if (words.some(w => n.includes(w))) return cat;
+  return "muu";
+}
+
+// ---------- abifunktsioonid ----------
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2200); }
+function store(k, v) { try { localStorage.setItem(k, v); } catch {} }
+function load(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function randomKey() { const a = new Uint8Array(12); crypto.getRandomValues(a); return Array.from(a, b => b.toString(36).padStart(2, "0")).join("").slice(0, 20); }
+function setStatus(s) { $("status").textContent = s; }
+
+// Dialoogi abiline
+function dialog(build) {
+  const body = $("dlgBody"); body.replaceChildren(); $("dlg").classList.add("show");
+  return new Promise(resolve => build(body, v => { $("dlg").classList.remove("show"); resolve(v); }));
+}
+$("dlg").addEventListener("click", e => { if (e.target.id === "dlg" && $("dlg").dataset.closable) $("dlg").classList.remove("show"); });
+
+function askText(title, text, placeholder, value = "", okLabel = "OK") {
+  return dialog((b, done) => {
+    b.append(el("h3", null, title)); if (text) b.append(el("p", null, text));
+    const inp = el("input"); inp.placeholder = placeholder; inp.value = value; b.append(inp);
+    const ok = el("button", null, okLabel); ok.onclick = () => inp.value.trim() && done(inp.value.trim());
+    const cancel = el("button", "secondary", "Tühista"); cancel.onclick = () => done(null);
+    inp.onkeydown = e => { if (e.key === "Enter") ok.click(); };
+    b.append(ok, cancel); setTimeout(() => inp.focus(), 50);
+  });
+}
+
+// ---------- seadistuse kontroll ----------
+if (!firebaseConfig.projectId) {
+  setStatus("Firebase pole seadistatud");
+  $("items").replaceChildren(el("div", "empty", "Kleebi Firebase'i seadistus faili index.html algusesse (vt juhendit)."));
+  throw new Error("firebaseConfig puudub");
+}
+
+// ---------- pere võti (jagatav link) ----------
+let familyKey = new URLSearchParams(location.hash.slice(1)).get("k") || load("familyKey");
+if (familyKey) { store("familyKey", familyKey); history.replaceState(null, "", location.pathname); }
+else {
+  const choice = await dialog((b, done) => {
+    b.append(el("h3", null, "Tere tulemast!"),
+      el("p", null, "Kui keegi pereliikmetest on poenimekirja juba loonud, ava tema saadetud link. Muidu loo uus."));
+    const nb = el("button", null, "Loo uus pere nimekiri"); nb.onclick = () => done("new");
+    const lb = el("button", "secondary", "Mul on kood"); lb.onclick = () => done("code");
+    b.append(nb, lb);
+  });
+  if (choice === "new") familyKey = randomKey();
+  else familyKey = await askText("Sisesta kood", "Kood on jagatud lingi lõpus peale #k=", "kood");
+  if (familyKey && familyKey.length < 16) { alert("Kood on liiga lühike"); familyKey = null; }
+  if (!familyKey) { location.reload(); await new Promise(() => {}); }
+  store("familyKey", familyKey);
+}
+
+// ---------- kasutaja nimi ----------
+let myName = load("myName");
+if (!myName) {
+  myName = await askText("Kes sa oled?", "Nimi näidatakse toodete juures, mida sina lisad.", "Nt Tarmo", "", "Salvesta");
+  myName = myName || "Keegi"; store("myName", myName);
+}
+
+// ---------- Firebase ----------
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+await new Promise((res, rej) => {
+  onAuthStateChanged(auth, u => { if (u) res(); });
+  signInAnonymously(auth).catch(e => { setStatus("Sisselogimine ebaõnnestus: " + e.code); rej(e); });
+});
+
+const base = `families/${familyKey}`;
+const listsCol = collection(db, base, "lists");
+let lists = [], currentList = load("currentList"), itemsUnsub = null, items = [];
+
+window.addEventListener("online", () => setStatus("Sünkroonis"));
+window.addEventListener("offline", () => setStatus("Võrguühenduseta – muudatused salvestuvad hiljem"));
+
+// Nimekirjad
+onSnapshot(query(listsCol, orderBy("created")), async snap => {
+  lists = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  if (!lists.length && !snap.metadata.fromCache) {
+    await addDoc(listsCol, { name: "Pood", created: serverTimestamp() });
+    return;
+  }
+  if (!lists.find(l => l.id === currentList) && lists.length) currentList = lists[0].id;
+  renderListSelect();
+  watchItems();
+  setStatus(navigator.onLine ? "Sünkroonis · " + myName : "Võrguühenduseta");
+}, e => setStatus("Viga: " + e.code));
+
+function renderListSelect() {
+  const s = $("listSelect"); s.replaceChildren();
+  for (const l of lists) { const o = el("option", null, l.name); o.value = l.id; if (l.id === currentList) o.selected = true; s.append(o); }
+}
+$("listSelect").onchange = e => { currentList = e.target.value; store("currentList", currentList); watchItems(); };
+
+let watching = null;
+function watchItems() {
+  if (!currentList || watching === currentList) return;
+  watching = currentList; store("currentList", currentList);
+  if (itemsUnsub) itemsUnsub();
+  items = []; renderItems();
+  itemsUnsub = onSnapshot(query(collection(db, base, "lists", currentList, "items"), orderBy("createdAt")), snap => {
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    renderItems();
+  }, e => setStatus("Viga: " + e.code));
+}
+
+function itemRow(it) {
+  const li = el("li", it.done ? "done" : "");
+  const chk = el("button", "check", it.done ? "✓" : ""); chk.setAttribute("aria-label", "Ostetud");
+  chk.onclick = () => updateDoc(doc(db, base, "lists", currentList, "items", it.id), { done: !it.done, doneBy: myName });
+  const body = el("div", "body");
+  const line = el("div"); line.append(el("span", "name", it.name)); if (it.qty) line.append(el("span", "qty", it.qty));
+  body.append(line);
+  const meta = [it.note, it.addedBy && "lisas " + it.addedBy].filter(Boolean).join(" · ");
+  if (meta) body.append(el("div", "meta", meta));
+  body.onclick = () => editItem(it);
+  const del = el("button", "del", "×"); del.setAttribute("aria-label", "Kustuta");
+  del.onclick = () => deleteDoc(doc(db, base, "lists", currentList, "items", it.id));
+  li.append(chk, body, del);
+  return li;
+}
+
+function renderItems() {
+  const box = $("items"); box.replaceChildren();
+  const open = items.filter(i => !i.done), done = items.filter(i => i.done);
+  if (!items.length) { box.append(el("div", "empty", "Nimekiri on tühi. Lisa esimene toode!")); return; }
+  for (const [cat, label] of CATEGORIES) {
+    const inCat = open.filter(i => (i.category || "muu") === cat);
+    if (!inCat.length) continue;
+    box.append(el("h2", null, label));
+    const ul = el("ul"); inCat.forEach(i => ul.append(itemRow(i))); box.append(ul);
+  }
+  if (done.length) {
+    box.append(el("h2", null, `✓ Ostetud (${done.length})`));
+    const ul = el("ul"); done.forEach(i => ul.append(itemRow(i))); box.append(ul);
+    const clr = el("button", "clear-btn", "Eemalda ostetud");
+    clr.onclick = async () => { const b = writeBatch(db); done.forEach(i => b.delete(doc(db, base, "lists", currentList, "items", i.id))); await b.commit(); toast("Ostetud eemaldatud"); };
+    box.append(clr);
+  }
+}
+
+// Lisamine
+const fCat = $("fCat");
+fCat.append(el("option", null, "Kategooria: automaatne")); fCat.options[0].value = "";
+for (const [v, l] of CATEGORIES) { const o = el("option", null, l); o.value = v; fCat.append(o); }
+$("moreToggle").onclick = () => { fCat.hidden = !fCat.hidden; $("fNote").hidden = fCat.hidden; };
+
+$("addForm").onsubmit = e => {
+  e.preventDefault();
+  const name = $("fName").value.trim(); if (!name || !currentList) return;
+  addDoc(collection(db, base, "lists", currentList, "items"), {
+    name, qty: $("fQty").value.trim(), note: $("fNote").value.trim(),
+    category: fCat.value || guessCategory(name), addedBy: myName, done: false, createdAt: serverTimestamp()
+  });
+  $("fName").value = ""; $("fQty").value = ""; $("fNote").value = ""; fCat.value = "";
+  $("fName").focus();
+};
+
+// Muutmine
+function editItem(it) {
+  $("dlg").dataset.closable = "1";
+  dialog((b, done) => {
+    b.append(el("h3", null, "Muuda toodet"));
+    const n = el("input"); n.value = it.name; n.placeholder = "Nimi";
+    const q = el("input"); q.value = it.qty || ""; q.placeholder = "Kogus";
+    const no = el("input"); no.value = it.note || ""; no.placeholder = "Märkus";
+    const c = el("select"); c.style.cssText = "width:100%;font-size:17px;padding:11px;border-radius:9px;margin-bottom:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)";
+    for (const [v, l] of CATEGORIES) { const o = el("option", null, l); o.value = v; if ((it.category || "muu") === v) o.selected = true; c.append(o); }
+    const ok = el("button", null, "Salvesta");
+    ok.onclick = () => { if (n.value.trim()) updateDoc(doc(db, base, "lists", currentList, "items", it.id), { name: n.value.trim(), qty: q.value.trim(), note: no.value.trim(), category: c.value }); done(); };
+    const cancel = el("button", "secondary", "Tühista"); cancel.onclick = () => done();
+    b.append(n, q, no, c, ok, cancel);
+  }).then(() => delete $("dlg").dataset.closable);
+}
+
+// Menüü
+$("menuBtn").onclick = () => {
+  $("dlg").dataset.closable = "1";
+  dialog((b, done) => {
+    b.append(el("h3", null, "Menüü"));
+    const add = el("button", null, "+ Uus nimekiri");
+    add.onclick = async () => { done(); const name = await askText("Uus nimekiri", null, "Nt Ehituspood"); if (name) { const r = await addDoc(listsCol, { name, created: serverTimestamp() }); currentList = r.id; watching = null; watchItems(); } };
+    const share = el("button", null, "📤 Jaga perega");
+    share.onclick = async () => {
+      done();
+      const url = location.origin + location.pathname + "#k=" + familyKey;
+      if (navigator.share) { try { await navigator.share({ title: "Meie poenimekiri", text: "Ava see link, et liituda meie poenimekirjaga:", url }); } catch {} }
+      else { await navigator.clipboard.writeText(url); toast("Link kopeeritud"); }
+    };
+    const ren = el("button", "secondary", "Nimeta nimekiri ümber");
+    ren.onclick = async () => { done(); const cur = lists.find(l => l.id === currentList); const name = await askText("Uus nimi", null, "Nimi", cur?.name); if (name) updateDoc(doc(db, base, "lists", currentList), { name }); };
+    const me = el("button", "secondary", "Muuda minu nime (" + myName + ")");
+    me.onclick = async () => { done(); const n = await askText("Sinu nimi", null, "Nimi", myName); if (n) { myName = n; store("myName", n); setStatus("Sünkroonis · " + myName); } };
+    const delL = el("button", "danger", "Kustuta see nimekiri");
+    delL.onclick = async () => {
+      done();
+      const cur = lists.find(l => l.id === currentList); if (!cur || lists.length < 2) { toast("Viimast nimekirja ei saa kustutada"); return; }
+      const sure = await dialog((b2, d2) => { b2.append(el("h3", null, `Kustutada „${cur.name}"?`), el("p", null, "Kõik selle nimekirja tooted kustuvad.")); const y = el("button", "danger", "Kustuta"); y.onclick = () => d2(true); const n = el("button", "secondary", "Tühista"); n.onclick = () => d2(false); b2.append(y, n); });
+      if (!sure) return;
+      const snap = await getDocs(collection(db, base, "lists", cur.id, "items"));
+      const batch = writeBatch(db); snap.docs.forEach(d => batch.delete(d.ref)); batch.delete(doc(db, base, "lists", cur.id)); await batch.commit();
+      watching = null; currentList = null; toast("Nimekiri kustutatud");
+    };
+    const close = el("button", "secondary", "Sulge"); close.onclick = () => done();
+    b.append(add, share, ren, me, delL, close);
+  }).then(() => delete $("dlg").dataset.closable);
+};
+
+// Võrguühenduseta töö
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
